@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — TekydoCT Agent{% endblock %}
+
+{% block content %}
+<div class="page-header flex-between">
+  <div>
+    <div class="page-title">Dashboard</div>
+    <div class="page-subtitle">Your content pipeline at a glance</div>
+  </div>
+  <a href="{{ url_for('generate') }}" class="btn btn-primary">✨ Generate Content</a>
+</div>
+
+{% if calendar_error %}
+<div class="alert alert-error">⚠️ Google Sheets connection issue: {{ calendar_error }}. Check your .env credentials.</div>
+{% endif %}
+
+<!-- Stats -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-number">{{ summary.get('total', 0) }}</div>
+    <div class="stat-label">Total Items</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-number" style="color: #fbbf24">{{ summary.get('pending_approval', 0) }}</div>
+    <div class="stat-label">Pending Approval</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-number" style="color: #4ade80">{{ summary.get('approved', 0) }}</div>
+    <div class="stat-label">Approved</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-number" style="color: #60a5fa">{{ summary.get('scheduled', 0) }}</div>
+    <div class="stat-label">Scheduled</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-number" style="color: #a78bfa">{{ summary.get('posted', 0) }}</div>
+    <div class="stat-label">Posted</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-number" style="color: #f87171">{{ summary.get('rejected', 0) }}</div>
+    <div class="stat-label">Rejected</div>
+  </div>
+</div>
+
+<!-- Quick Actions -->
+{% if pending_count > 0 %}
+<div class="card" style="border-color: #92400e; background: #1c120244;">
+  <div class="flex-between">
+    <div>
+      <strong>{{ pending_count }} item{{ 's' if pending_count != 1 }} awaiting your approval</strong>
+      <div class="text-muted text-sm mt-1">Review and approve before publishing.</div>
+    </div>
+    <a href="{{ url_for('approve_queue') }}" class="btn btn-warn">Review Now →</a>
+  </div>
+</div>
+{% endif %}
+
+<!-- Recent Items -->
+<div class="card">
+  <div class="card-title">Recent Content</div>
+  {% if recent %}
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Topic</th>
+          <th>Format</th>
+          <th>Status</th>
+          <th>Created</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in recent %}
+        <tr>
+          <td><span class="text-muted text-sm">{{ item.ID }}</span></td>
+          <td>{{ item.Topic[:60] }}{% if item.Topic|length > 60 %}…{% endif %}</td>
+          <td><span class="text-sm text-muted">{{ item.Format }}</span></td>
+          <td><span class="badge badge-{{ item.Status }}">{{ item.Status }}</span></td>
+          <td class="text-muted text-sm">{{ item['Created At'][:10] if item.get('Created At') else '—' }}</td>
+          <td>
+            <a href="{{ url_for('view_item', item_id=item.ID) }}" class="btn btn-ghost btn-sm">View</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="text-muted">No content yet. <a href="{{ url_for('generate') }}" style="color: var(--accent-light)">Generate your first piece →</a></p>
+  {% endif %}
+</div>
+
+<!-- Quick Tips -->
+<div class="card">
+  <div class="card-title">Quick Start</div>
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+    <div style="background: var(--surface2); padding: 14px; border-radius: 8px;">
+      <strong>1. Generate</strong>
+      <p class="text-muted text-sm mt-1">Pick a format, enter a topic, and let the AI draft it — with your brand voice baked in.</p>
+    </div>
+    <div style="background: var(--surface2); padding: 14px; border-radius: 8px;">
+      <strong>2. Approve</strong>
+      <p class="text-muted text-sm mt-1">Review every draft. Approve, edit inline, request a rewrite with feedback, or reject.</p>
+    </div>
+    <div style="background: var(--surface2); padding: 14px; border-radius: 8px;">
+      <strong>3. Schedule</strong>
+      <p class="text-muted text-sm mt-1">Set a publish date. The calendar tracks everything so you never repeat yourself.</p>
+    </div>
+    <div style="background: var(--surface2); padding: 14px; border-radius: 8px;">
+      <strong>4. Post & Mark Done</strong>
+      <p class="text-muted text-sm mt-1">After posting manually, mark it as Posted to close the loop in your calendar.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

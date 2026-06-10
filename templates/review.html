@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Review Draft — TekydoCT Agent{% endblock %}
+
+{% block content %}
+<div class="page-header flex-between">
+  <div>
+    <div class="page-title">Review Draft</div>
+    <div class="page-subtitle">{{ draft.format_label }} — {{ draft.platform }}</div>
+  </div>
+  <a href="{{ url_for('generate') }}" class="btn btn-ghost">← Generate Another</a>
+</div>
+
+<div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 24px;">
+
+  <!-- Draft content -->
+  <div>
+    <div class="card">
+      <div class="flex-between" style="margin-bottom: 14px;">
+        <div>
+          <strong>{{ draft.topic[:80] }}</strong>
+          <div class="text-muted text-sm mt-1">
+            {{ draft.format_label }} · {{ draft.platform }} ·
+            Generated {{ draft.timestamp[:16].replace('T', ' ') }}
+            {% if draft.tokens_used %} · {{ draft.tokens_used }} tokens{% endif %}
+          </div>
+        </div>
+        <span class="badge badge-pending_approval">Pending Approval</span>
+      </div>
+
+      <!-- Editable content -->
+      <div id="view-mode">
+        <div class="content-preview" id="content-display">{{ draft.content }}</div>
+        <div class="flex gap-2 mt-3">
+          <button onclick="enterEditMode()" class="btn btn-ghost btn-sm">✏️ Edit</button>
+          <button onclick="copyContent()" class="btn btn-ghost btn-sm">📋 Copy</button>
+        </div>
+      </div>
+
+      <div id="edit-mode" style="display:none;">
+        <textarea id="content-editor" rows="15" style="min-height:300px;">{{ draft.content }}</textarea>
+        <div class="flex gap-2 mt-2">
+          <button onclick="saveEdit()" class="btn btn-success btn-sm">💾 Save Edit</button>
+          <button onclick="cancelEdit()" class="btn btn-ghost btn-sm">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div>
+    <!-- Approve -->
+    <div class="card" style="border-color: #166534;">
+      <div class="card-title" style="color: #4ade80;">✅ Approve</div>
+      <p class="text-sm text-muted">Happy with this draft? Approve it and optionally set a publish date.</p>
+      <form method="POST" action="{{ url_for('approve_item', item_id=draft.calendar_id) }}" class="mt-3">
+        <div class="form-group">
+          <label>Schedule for (optional)</label>
+          <input type="date" name="scheduled_date">
+        </div>
+        <input type="hidden" name="action" value="approve">
+        <button type="submit" class="btn btn-success" style="width:100%;">Approve Draft ✓</button>
+      </form>
+    </div>
+
+    <!-- Regenerate with feedback -->
+    <div class="card" style="border-color: #92400e;">
+      <div class="card-title" style="color: #fbbf24;">🔄 Request Rewrite</div>
+      <p class="text-sm text-muted">Not quite right? Tell the agent what to change.</p>
+      <form method="POST" action="{{ url_for('regenerate_item', item_id=draft.calendar_id) }}" class="mt-3">
+        <div class="form-group">
+          <textarea name="feedback" placeholder="e.g. Make it shorter, more conversational. Lead with a statistic about Brunei's digital adoption." rows="3"></textarea>
+        </div>
+        <button type="submit" class="btn btn-warn" style="width:100%;">Regenerate with Feedback</button>
+      </form>
+    </div>
+
+    <!-- Reject -->
+    <div class="card" style="border-color: #7f1d1d;">
+      <div class="card-title" style="color: #f87171;">✕ Reject</div>
+      <p class="text-sm text-muted">This draft isn't usable — discard it.</p>
+      <form method="POST" action="{{ url_for('approve_item', item_id=draft.calendar_id) }}" class="mt-3">
+        <input type="hidden" name="action" value="reject">
+        <button type="submit" class="btn btn-danger" style="width:100%;">Reject Draft</button>
+      </form>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let originalContent = document.getElementById("content-display").innerText;
+
+function enterEditMode() {
+  document.getElementById("view-mode").style.display = "none";
+  document.getElementById("edit-mode").style.display = "block";
+  document.getElementById("content-editor").focus();
+}
+
+function cancelEdit() {
+  document.getElementById("edit-mode").style.display = "none";
+  document.getElementById("view-mode").style.display = "block";
+}
+
+function saveEdit() {
+  const edited = document.getElementById("content-editor").value;
+  document.getElementById("content-display").innerText = edited;
+  // Inject edited content into approve form
+  const approveForm = document.querySelector('form[action*="approve"]');
+  let hiddenInput = approveForm.querySelector('input[name="edited_content"]');
+  if (!hiddenInput) {
+    hiddenInput = document.createElement("input");
+    hiddenInput.type = "hidden";
+    hiddenInput.name = "edited_content";
+    approveForm.appendChild(hiddenInput);
+  }
+  hiddenInput.value = edited;
+  // Update the action to "edit"
+  approveForm.querySelector('input[name="action"]').value = "edit";
+  cancelEdit();
+  // Show notice
+  const notice = document.createElement("div");
+  notice.className = "alert alert-info";
+  notice.innerText = "✏️ Edit saved. Click Approve to confirm.";
+  document.getElementById("view-mode").insertBefore(notice, document.getElementById("content-display"));
+}
+
+function copyContent() {
+  const text = document.getElementById("content-display").innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = event.target;
+    btn.innerText = "✓ Copied!";
+    setTimeout(() => btn.innerText = "📋 Copy", 1500);
+  });
+}
+</script>
+{% endblock %}

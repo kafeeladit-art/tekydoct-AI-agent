@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}{{ item.ID }} — TekydoCT Agent{% endblock %}
+
+{% block content %}
+<div class="page-header flex-between">
+  <div>
+    <div class="page-title">{{ item.ID }}</div>
+    <div class="page-subtitle">{{ item.Format }} · {{ item.Platform }}</div>
+  </div>
+  <a href="{{ url_for('calendar_view') }}" class="btn btn-ghost">← Back to Calendar</a>
+</div>
+
+<div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 24px;">
+
+  <!-- Full content -->
+  <div>
+    <div class="card">
+      <div class="card-title">Content</div>
+      <div class="content-preview" id="content-text" style="max-height: none;">{{ item['Full Content'] }}</div>
+      <div class="flex gap-2 mt-3">
+        <button onclick="copyContent()" class="btn btn-ghost btn-sm">📋 Copy</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Metadata and actions -->
+  <div>
+    <div class="card">
+      <div class="card-title">Details</div>
+      <table style="font-size:13px;">
+        <tr><td style="color:var(--muted); width:110px; padding: 6px 0;">Topic</td><td>{{ item.Topic }}</td></tr>
+        <tr><td style="color:var(--muted); padding: 6px 0;">Format</td><td>{{ item.Format }}</td></tr>
+        <tr><td style="color:var(--muted); padding: 6px 0;">Platform</td><td>{{ item.Platform }}</td></tr>
+        <tr><td style="color:var(--muted); padding: 6px 0;">Status</td><td><span class="badge badge-{{ item.Status }}">{{ item.Status }}</span></td></tr>
+        <tr><td style="color:var(--muted); padding: 6px 0;">Created</td><td>{{ item['Created At'][:16].replace('T',' ') if item.get('Created At') else '—' }}</td></tr>
+        <tr><td style="color:var(--muted); padding: 6px 0;">Scheduled</td><td>{{ item['Scheduled Date'] or '—' }}</td></tr>
+        <tr><td style="color:var(--muted); padding: 6px 0;">Posted</td><td>{{ item['Posted Date'] or '—' }}</td></tr>
+        {% if item.Notes %}
+        <tr><td style="color:var(--muted); padding: 6px 0;">Notes</td><td>{{ item.Notes }}</td></tr>
+        {% endif %}
+      </table>
+    </div>
+
+    <!-- Status update -->
+    <div class="card">
+      <div class="card-title">Update Status</div>
+      <form method="POST" action="{{ url_for('update_calendar_status', item_id=item.ID) }}">
+        <div class="form-group">
+          <select name="status">
+            {% for s in ['drafted', 'pending_approval', 'approved', 'scheduled', 'posted', 'rejected'] %}
+            <option value="{{ s }}" {% if item.Status == s %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm">Update</button>
+      </form>
+    </div>
+
+    {% if item.Status in ['pending_approval', 'drafted'] %}
+    <!-- Approve/Reject shortcuts -->
+    <div class="card">
+      <div class="card-title">Quick Actions</div>
+      <div class="flex gap-2">
+        <form method="POST" action="{{ url_for('approve_item', item_id=item.ID) }}" style="flex:1;">
+          <input type="hidden" name="action" value="approve">
+          <button type="submit" class="btn btn-success" style="width:100%;">✅ Approve</button>
+        </form>
+        <form method="POST" action="{{ url_for('approve_item', item_id=item.ID) }}" style="flex:1;">
+          <input type="hidden" name="action" value="reject">
+          <button type="submit" class="btn btn-danger" style="width:100%;">✕ Reject</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+
+<script>
+function copyContent() {
+  const text = document.getElementById("content-text").innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = event.target;
+    btn.innerText = "✓ Copied!";
+    setTimeout(() => btn.innerText = "📋 Copy", 1500);
+  });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,88 @@
+{
+  "company": {
+    "name": "TekydoCT",
+    "tagline": "Technology. Strategy. Growth.",
+    "description": "TekydoCT is a technology and digital transformation consultancy helping government agencies and SMEs adopt smart systems, automate workflows, and grow through data-driven strategy.",
+    "owner": "Kafeel",
+    "email": "kafeel@tekydoct.in",
+    "website": "https://tekydoct.in"
+  },
+  "services": [
+    "Digital Transformation Consulting",
+    "Custom Software Development",
+    "AI & Automation Solutions",
+    "IT Infrastructure & Cloud Migration",
+    "Tender & Proposal Consulting",
+    "Training & Capacity Building",
+    "Data Analytics & Dashboards"
+  ],
+  "target_audience": {
+    "primary": [
+      "Brunei government ministries and agencies",
+      "Malaysian SMEs undergoing digital transformation",
+      "Mid-size enterprises seeking IT modernisation"
+    ],
+    "secondary": [
+      "Regional startups",
+      "Education institutions",
+      "Healthcare providers"
+    ]
+  },
+  "tone_of_voice": {
+    "overall": "Professional, confident, and approachable. Authoritative but not arrogant. Speaks like a trusted advisor, not a salesperson.",
+    "linkedin": "Insightful, thought-leadership oriented. Uses short paragraphs, concrete examples, and ends with a clear takeaway or question.",
+    "email": "Direct and respectful. Gets to the point quickly. Warm but formal.",
+    "tender_letters": "Formal, precise, and evidence-based. Demonstrates deep understanding of the client's problem before proposing a solution.",
+    "follow_up": "Concise and action-oriented. Reminds without being pushy."
+  },
+  "brand_values": [
+    "Integrity",
+    "Innovation",
+    "Simplicity",
+    "Results-driven",
+    "Long-term partnerships"
+  ],
+  "key_differentiators": [
+    "Deep understanding of Brunei government procurement processes",
+    "Bilingual capability (English & Malay)",
+    "Lean team = faster delivery and lower overhead for clients",
+    "End-to-end: strategy + build + train",
+    "Regional network across Brunei, Malaysia, Singapore"
+  ],
+  "competitors": [
+    "Large SI firms (IBM, Accenture) — differentiate on agility and local knowledge",
+    "Local IT shops — differentiate on strategic depth and quality",
+    "Freelancers — differentiate on accountability and full-service offering"
+  ],
+  "content_themes": [
+    "Digital transformation in government",
+    "AI and automation for SMEs",
+    "Cybersecurity awareness",
+    "Procurement & tender strategy",
+    "Leadership and entrepreneurship",
+    "Case studies and results",
+    "Regional tech trends (SEA)"
+  ],
+  "platforms": {
+    "linkedin": {
+      "character_limit": 3000,
+      "optimal_post_length": "150-300 words",
+      "hashtag_count": "3-5",
+      "posting_frequency": "3x per week",
+      "best_times": "Tuesday-Thursday, 8-10am or 12-1pm",
+      "content_mix": "40% thought leadership, 30% company updates, 20% client stories, 10% personal"
+    },
+    "email": {
+      "subject_line_length": "40-60 characters",
+      "preview_text_length": "85-100 characters",
+      "body_length": "150-300 words for campaigns, 100-200 for follow-ups"
+    }
+  },
+  "do_not": [
+    "Use overly technical jargon without explanation",
+    "Make unverifiable claims or guarantees",
+    "Badmouth competitors by name",
+    "Use aggressive sales language",
+    "Post generic content without a clear point of view"
+  ]
+}

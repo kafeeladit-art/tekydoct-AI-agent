@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Approval Queue — TekydoCT Agent{% endblock %}
+
+{% block content %}
+<div class="page-header flex-between">
+  <div>
+    <div class="page-title">Approval Queue</div>
+    <div class="page-subtitle">
+      {% if items %}{{ items|length }} draft{{ 's' if items|length != 1 }} waiting for your review{% else %}Nothing pending — you're all caught up.{% endif %}
+    </div>
+  </div>
+  <a href="{{ url_for('generate') }}" class="btn btn-primary">✨ Generate More</a>
+</div>
+
+{% if error %}
+<div class="alert alert-error">{{ error }}</div>
+{% endif %}
+
+{% if not items %}
+<div class="card" style="text-align:center; padding: 40px;">
+  <div style="font-size: 40px; margin-bottom: 12px;">✅</div>
+  <strong>Queue is empty</strong>
+  <p class="text-muted text-sm mt-2">All drafts have been reviewed. Generate new content to fill the queue.</p>
+  <a href="{{ url_for('generate') }}" class="btn btn-primary mt-3">Generate Content</a>
+</div>
+{% else %}
+
+{% for item in items %}
+<div class="card" id="item-{{ item.ID }}">
+  <div class="flex-between" style="margin-bottom: 14px;">
+    <div>
+      <span class="text-muted text-sm">{{ item.ID }}</span>
+      <strong style="margin-left: 10px;">{{ item.Topic[:90] }}{% if item.Topic|length > 90 %}…{% endif %}</strong>
+      <div class="text-muted text-sm mt-1">
+        {{ item.Format }} · {{ item.Platform }} ·
+        Created {{ item['Created At'][:10] if item.get('Created At') else '—' }}
+      </div>
+    </div>
+    <span class="badge badge-pending_approval">Pending</span>
+  </div>
+
+  <!-- Content display / edit -->
+  <div id="view-{{ item.ID }}">
+    <div class="content-preview">{{ item['Full Content'] }}</div>
+    <div class="flex gap-2 mt-2">
+      <button onclick="copyText('{{ item.ID }}')" class="btn btn-ghost btn-sm">📋 Copy</button>
+      <button onclick="toggleEdit('{{ item.ID }}')" class="btn btn-ghost btn-sm">✏️ Edit</button>
+    </div>
+  </div>
+
+  <div id="edit-{{ item.ID }}" style="display:none;">
+    <textarea id="textarea-{{ item.ID }}" rows="12">{{ item['Full Content'] }}</textarea>
+    <div class="flex gap-2 mt-2">
+      <button onclick="saveAndApprove('{{ item.ID }}')" class="btn btn-success btn-sm">✅ Save & Approve</button>
+      <button onclick="toggleEdit('{{ item.ID }}')" class="btn btn-ghost btn-sm">Cancel</button>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- Action buttons -->
+  <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
+
+    <!-- Approve -->
+    <form method="POST" action="{{ url_for('approve_item', item_id=item.ID) }}" id="approve-form-{{ item.ID }}">
+      <input type="hidden" name="action" value="approve">
+      <input type="hidden" name="edited_content" value="">
+      <div class="form-group">
+        <label>Schedule Date <span class="text-muted">(optional)</span></label>
+        <input type="date" name="scheduled_date">
+      </div>
+      <button type="submit" class="btn btn-success" style="width:100%;">✅ Approve</button>
+    </form>
+
+    <!-- Regenerate -->
+    <form method="POST" action="{{ url_for('regenerate_item', item_id=item.ID) }}">
+      <div class="form-group">
+        <label>Feedback for rewrite</label>
+        <textarea name="feedback" rows="3" placeholder="What to change…"></textarea>
+      </div>
+      <button type="submit" class="btn btn-warn" style="width:100%;">🔄 Rewrite</button>
+    </form>
+
+    <!-- Reject -->
+    <form method="POST" action="{{ url_for('approve_item', item_id=item.ID) }}">
+      <input type="hidden" name="action" value="reject">
+      <div class="form-group">
+        <label>&nbsp;</label>
+        <div class="text-muted text-sm" style="padding: 8px 0; line-height:1.5;">
+          Reject this draft. It will be moved out of the queue.
+        </div>
+      </div>
+      <button type="submit" class="btn btn-danger" style="width:100%;">✕ Reject</button>
+    </form>
+
+  </div>
+</div>
+{% endfor %}
+
+{% endif %}
+
+<script>
+function toggleEdit(id) {
+  const view = document.getElementById("view-" + id);
+  const edit = document.getElementById("edit-" + id);
+  if (edit.style.display === "none") {
+    view.style.display = "none";
+    edit.style.display = "block";
+  } else {
+    view.style.display = "block";
+    edit.style.display = "none";
+  }
+}
+
+function saveAndApprove(id) {
+  const edited = document.getElementById("textarea-" + id).value;
+  const form = document.getElementById("approve-form-" + id);
+  form.querySelector('input[name="edited_content"]').value = edited;
+  form.querySelector('input[name="action"]').value = "edit";
+  form.submit();
+}
+
+function copyText(id) {
+  const preview = document.querySelector("#item-" + id + " .content-preview");
+  navigator.clipboard.writeText(preview.innerText).then(() => {
+    const btn = event.target;
+    btn.innerText = "✓ Copied!";
+    setTimeout(() => btn.innerText = "📋 Copy", 1500);
+  });
+}
+</script>
+{% endblock %}

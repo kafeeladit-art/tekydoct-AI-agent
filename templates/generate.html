@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Generate Content — TekydoCT Agent{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title">Generate Content</div>
+  <div class="page-subtitle">Pick a format, enter a topic — the agent drafts it with your brand voice.</div>
+</div>
+
+{% if agent_error %}
+<div class="alert alert-error">⚠️ OpenAI API not connected: {{ agent_error }}. Check your OPENAI_API_KEY in .env</div>
+{% endif %}
+
+<div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 24px;">
+
+  <!-- Form -->
+  <div>
+    <div class="card">
+      <form method="POST" id="gen-form">
+
+        <div class="form-group">
+          <label>Content Format</label>
+          <select name="format_key" id="format-select" onchange="updateFormatInfo()">
+            {% for key, fmt in formats.items() %}
+            <option value="{{ key }}">{{ fmt.label }} — {{ fmt.platform }}</option>
+            {% endfor %}
+          </select>
+          <div id="format-hint" class="text-muted text-sm mt-2"></div>
+        </div>
+
+        <div class="form-group">
+          <label>Topic / Brief</label>
+          <textarea
+            name="topic"
+            id="topic"
+            placeholder="e.g. Why Brunei SMEs should automate their invoicing processes in 2025"
+            rows="3"
+          ></textarea>
+          <div class="text-muted text-sm mt-1">Be specific — the more context, the better the output.</div>
+        </div>
+
+        <div class="form-group">
+          <label>Additional Context <span class="text-muted">(optional)</span></label>
+          <textarea
+            name="additional_context"
+            placeholder="e.g. Mention our recent project with a Brunei govt ministry. Keep the tone confident but not boastful."
+            rows="2"
+          ></textarea>
+        </div>
+
+        <div class="flex gap-2">
+          <button type="submit" class="btn btn-primary" id="gen-btn">
+            ✨ Generate Draft
+          </button>
+          <button type="button" class="btn btn-ghost" onclick="suggestTopic()">
+            💡 Suggest Topic
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+  <!-- Sidebar info -->
+  <div>
+    <!-- Recent Topics -->
+    {% if recent_topics %}
+    <div class="card">
+      <div class="card-title">Recently Covered Topics</div>
+      <p class="text-muted text-sm" style="margin-bottom: 10px;">Avoid repeating these:</p>
+      {% for topic in recent_topics %}
+        <div style="font-size: 13px; padding: 4px 0; border-bottom: 1px solid var(--border); color: var(--text);">
+          {{ loop.index }}. {{ topic[:80] }}{% if topic|length > 80 %}…{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Brand Voice Reminder -->
+    <div class="card">
+      <div class="card-title">Brand Voice</div>
+      <p class="text-sm" style="color: var(--text); line-height: 1.6;">
+        Professional, confident, approachable. Speaks like a trusted advisor —<br>
+        not a salesperson. Always grounded in Brunei/Malaysia context.
+      </p>
+      <hr class="divider">
+      <div class="card-title">Platform Tips</div>
+      <div id="platform-tips" class="text-muted text-sm" style="line-height: 1.7;">
+        Select a format above to see platform tips.
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const formatData = {{ formats | tojson }};
+const platformTips = {
+  "LinkedIn": "• Posts: 150-300 words optimal<br>• Use 3-5 hashtags<br>• Best times: Tue-Thu, 8-10am or 12-1pm<br>• Hook in line 1 is critical",
+  "Email": "• Subject line: max 60 chars<br>• Preview text: max 100 chars<br>• One clear CTA per email<br>• Personalise the opening line",
+  "Tender / Proposal": "• Formal, precise language<br>• Show you understand their problem first<br>• Evidence-based claims only<br>• Close with a clear value statement",
+  "Email / LinkedIn DM": "• Keep it under 120 words<br>• Remind of next steps clearly<br>• Warm but not pushy<br>• End with one specific ask"
+};
+
+function updateFormatInfo() {
+  const key = document.getElementById("format-select").value;
+  const fmt = formatData[key];
+  if (fmt) {
+    document.getElementById("format-hint").innerHTML = fmt.description;
+    document.getElementById("platform-tips").innerHTML =
+      platformTips[fmt.platform] || fmt.description;
+  }
+}
+
+function suggestTopic() {
+  const btn = event.target;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Thinking…';
+  fetch('/suggest-topics')
+    .then(r => r.json())
+    .then(data => {
+      if (data.topics && data.topics.length) {
+        const topic = data.topics[Math.floor(Math.random() * data.topics.length)];
+        document.getElementById("topic").value = topic;
+      } else {
+        alert("Could not generate suggestions: " + (data.error || "Unknown error"));
+      }
+    })
+    .catch(e => alert("Error: " + e))
+    .finally(() => {
+      btn.disabled = false;
+      btn.innerHTML = '💡 Suggest Topic';
+    });
+}
+
+// Show generation spinner on submit
+document.getElementById("gen-form").addEventListener("submit", function() {
+  const btn = document.getElementById("gen-btn");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Generating…';
+});
+
+// Init
+updateFormatInfo();
+</script>
+{% endblock %}

@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Content Calendar — TekydoCT Agent{% endblock %}
+
+{% block content %}
+<div class="page-header flex-between">
+  <div>
+    <div class="page-title">Content Calendar</div>
+    <div class="page-subtitle">{{ summary.get('total', 0) }} total items tracked in Google Sheets</div>
+  </div>
+  <a href="{{ url_for('generate') }}" class="btn btn-primary">✨ Generate Content</a>
+</div>
+
+{% if error %}
+<div class="alert alert-error">Google Sheets error: {{ error }}</div>
+{% endif %}
+
+<!-- Status filters -->
+<div class="flex gap-2" style="margin-bottom: 20px; flex-wrap: wrap;">
+  <a href="{{ url_for('calendar_view') }}"
+     class="btn btn-sm {% if active_filter == 'all' %}btn-primary{% else %}btn-ghost{% endif %}">
+    All ({{ summary.get('total', 0) }})
+  </a>
+  <a href="{{ url_for('calendar_view', status='pending_approval') }}"
+     class="btn btn-sm {% if active_filter == 'pending_approval' %}btn-warn{% else %}btn-ghost{% endif %}">
+    Pending ({{ summary.get('pending_approval', 0) }})
+  </a>
+  <a href="{{ url_for('calendar_view', status='approved') }}"
+     class="btn btn-sm {% if active_filter == 'approved' %}btn-success{% else %}btn-ghost{% endif %}">
+    Approved ({{ summary.get('approved', 0) }})
+  </a>
+  <a href="{{ url_for('calendar_view', status='scheduled') }}"
+     class="btn btn-sm {% if active_filter == 'scheduled' %}btn-primary{% else %}btn-ghost{% endif %}">
+    Scheduled ({{ summary.get('scheduled', 0) }})
+  </a>
+  <a href="{{ url_for('calendar_view', status='posted') }}"
+     class="btn btn-sm {% if active_filter == 'posted' %}btn-ghost{% else %}btn-ghost{% endif %}"
+     style="{% if active_filter == 'posted' %}border-color: #a78bfa; color: #a78bfa;{% endif %}">
+    Posted ({{ summary.get('posted', 0) }})
+  </a>
+  <a href="{{ url_for('calendar_view', status='rejected') }}"
+     class="btn btn-sm {% if active_filter == 'rejected' %}btn-danger{% else %}btn-ghost{% endif %}">
+    Rejected ({{ summary.get('rejected', 0) }})
+  </a>
+</div>
+
+<!-- Table -->
+<div class="card" style="padding: 0; overflow: hidden;">
+  {% if items %}
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Topic</th>
+        <th>Format</th>
+        <th>Status</th>
+        <th>Scheduled</th>
+        <th>Posted</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in items %}
+      <tr>
+        <td>
+          <span class="text-muted text-sm">{{ item.ID }}</span>
+        </td>
+        <td style="max-width: 280px;">
+          <a href="{{ url_for('view_item', item_id=item.ID) }}"
+             style="color: var(--text); text-decoration: none;"
+             onmouseover="this.style.color='var(--accent-light)'"
+             onmouseout="this.style.color='var(--text)'">
+            {{ item.Topic[:70] }}{% if item.Topic|length > 70 %}…{% endif %}
+          </a>
+          {% if item.Notes %}
+            <div class="text-muted text-sm mt-1">{{ item.Notes[:60] }}{% if item.Notes|length > 60 %}…{% endif %}</div>
+          {% endif %}
+        </td>
+        <td><span class="text-sm text-muted">{{ item.Format }}</span></td>
+        <td><span class="badge badge-{{ item.Status }}">{{ item.Status }}</span></td>
+        <td class="text-sm text-muted">{{ item['Scheduled Date'] or '—' }}</td>
+        <td class="text-sm text-muted">{{ item['Posted Date'] or '—' }}</td>
+        <td>
+          <div class="flex gap-2" style="flex-wrap: wrap;">
+            <a href="{{ url_for('view_item', item_id=item.ID) }}" class="btn btn-ghost btn-sm">View</a>
+
+            {% if item.Status in ['approved', 'scheduled'] %}
+            <form method="POST" action="{{ url_for('update_calendar_status', item_id=item.ID) }}" style="display:inline;">
+              <input type="hidden" name="status" value="posted">
+              <button type="submit" class="btn btn-sm" style="background:#2d1657; color:#a78bfa;">✓ Posted</button>
+            </form>
+            {% endif %}
+
+            {% if item.Status == 'pending_approval' %}
+            <a href="{{ url_for('approve_queue') }}" class="btn btn-warn btn-sm">Review</a>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div style="text-align:center; padding: 40px;">
+    <div style="font-size: 40px; margin-bottom: 12px;">📅</div>
+    <strong>No content {% if active_filter != 'all' %}with status "{{ active_filter }}"{% endif %}</strong>
+    <p class="text-muted text-sm mt-2">
+      {% if active_filter == 'all' %}
+        Generate your first piece of content to get started.
+      {% else %}
+        <a href="{{ url_for('calendar_view') }}" style="color: var(--accent-light)">View all items</a>
+      {% endif %}
+    </p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
